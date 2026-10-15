@@ -91,6 +91,7 @@ _EXPLORE_SOURCE = r"""#include <cstdio>
 #include <vector>
 #include <queue>
 #include <utility>
+#include <limits>
 using namespace std;
 
 int main(int argc, char** argv) {
@@ -101,11 +102,13 @@ int main(int argc, char** argv) {
     if (fscanf(f, "%lld %lld %lld", &V, &start, &E) != 3) { fclose(f); return 1; }
     vector<vector<pair<long long, long long> > > adj(V);
     bool weighted = false;
+    bool has_negative = false;
     for (long long i = 0; i < E; i++) {
         long long u, v, w;
         if (fscanf(f, "%lld %lld %lld", &u, &v, &w) != 3) break;
         adj[u].push_back(make_pair(v, w));
         if (w != 1) weighted = true;
+        if (w < 0) has_negative = true;
     }
     fclose(f);
 
@@ -113,7 +116,34 @@ int main(int argc, char** argv) {
     vector<long long> dist(V, INF);
     dist[start] = 0;
 
-    if (!weighted) {
+    if (has_negative) {
+        // Bellman-Ford: V-1 relaxation rounds, then detect reachable negative cycles
+        for (long long iter = 0; iter < V - 1; ++iter) {
+            bool changed = false;
+            for (long long u = 0; u < V; ++u) {
+                if (dist[u] == INF) continue;
+                for (size_t j = 0; j < adj[u].size(); j++) {
+                    long long to = adj[u][j].first;
+                    long long w = adj[u][j].second;
+                    if (dist[u] + w < dist[to]) { dist[to] = dist[u] + w; changed = true; }
+                }
+            }
+            if (!changed) break;
+        }
+        // Negative cycle detection
+        for (long long u = 0; u < V; ++u) {
+            if (dist[u] == INF) continue;
+            for (size_t j = 0; j < adj[u].size(); j++) {
+                long long to = adj[u][j].first;
+                long long w = adj[u][j].second;
+                if (dist[u] + w < dist[to]) {
+                    // Reachable negative cycle -- shortest distances undefined.
+                    // Exit nonzero to signal runtime error to the caller.
+                    return 2;
+                }
+            }
+        }
+    } else if (!weighted) {
         queue<long long> q;
         q.push(start);
         while (!q.empty()) {
