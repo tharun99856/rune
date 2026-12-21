@@ -268,12 +268,15 @@ def analyze(source, data_text):
 let pyodide;
 async function boot(){
   pyodide = await loadPyodide();
-  // fetch the real rune core (same origin) and write it into Pyodide's FS
-  pyodide.FS.mkdirTree("rune");
+  // fetch the real rune core (same origin) and write it into Pyodide's FS.
+  // mkdirTree roots a bare name at "/", so build the package path from the
+  // working directory that writeFile and sys.path resolve against.
+  const pkg = pyodide.FS.cwd() + "/rune";
+  pyodide.FS.mkdirTree(pkg);
   await Promise.all(RUNE_FILES.map(async f => {
     const r = await fetch("rune/" + f);
     if(!r.ok) throw new Error("could not load rune/" + f + " (" + r.status + ")");
-    pyodide.FS.writeFile("rune/" + f, await r.text());
+    pyodide.FS.writeFile(pkg + "/" + f, await r.text());
   }));
   pyodide.runPython("import sys; sys.path.insert(0, '.')");
   pyodide.runPython(ANALYZE_PY);
@@ -320,7 +323,8 @@ $("go").onclick = () => {
   render(res);
 };
 
-boot().catch(e => { $("status").textContent = "Failed to load: " + e.message; });
+// Pyodide's FS errors carry an errno, not a message.
+boot().catch(e => { $("status").textContent = "Failed to load: " + (e.message || (e.errno ? "filesystem error " + e.errno : String(e))); });
 </script>
 </body>
 </html>
