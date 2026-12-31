@@ -30,6 +30,17 @@ def test_kadane_race_answers_match_and_rune_wins():
     assert [lane["role"] for lane in seen] == ["rune", "baseline"]
 
 
+def test_fast_lanes_are_repeated_so_a_coarse_clock_cannot_flatten_them():
+    # Browsers round timers inside workers (~1 ms). A lane that runs in 0.3 ms
+    # must be timed over many runs and reported as the mean, or it reads as
+    # 1 ms (or 0) and the speedup is wrong.
+    report = race(KADANE, n=2000)
+    baseline, rune_lane = report.lanes
+    assert baseline.runs == 1
+    assert rune_lane.runs > 1
+    assert 0 < rune_lane.ms < 5
+
+
 def test_kadane_race_is_seeded():
     a = race(KADANE, n=500, seed=7)
     b = race(KADANE, n=500, seed=7)
@@ -44,6 +55,21 @@ def test_topk_race_is_step_only_and_reports_the_shared_prefix():
     assert rune_lane.plan == "TOP_K(count, 3)"
     assert "GROUP nums BY value → COUNT EACH group" in report.caption
     assert " ms)" in report.caption
+
+
+def test_topk_race_measures_peak_memory_for_both_lanes():
+    # Top-K's honest win is memory (a heap of k rows vs sorting all m), so the
+    # race measures it instead of leaning on a near-tie in time.
+    report = race(TOPK, n=20_000)
+    baseline, rune_lane = report.lanes
+    assert baseline.peak_kb > rune_lane.peak_kb > 0
+    assert report.memory_ratio > 5
+    assert "KB" in report.caption
+
+
+def test_time_only_lanes_carry_no_memory_figure():
+    baseline, rune_lane = race(KADANE, n=300).lanes
+    assert baseline.peak_kb is None and rune_lane.peak_kb is None
 
 
 def test_weighted_duel_lists_the_nodes_bfs_gets_wrong():
