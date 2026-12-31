@@ -1,0 +1,92 @@
+import json
+
+import pytest
+
+from rune.api import RuneSyntaxError
+from rune.race import race, race_kind
+
+KADANE = "MAXIMIZE SUM OVER CONTIGUOUS nums"
+TOPK = "GROUP nums BY value\nCOUNT EACH group\nORDER BY count DESC\nTAKE 3"
+EXPLORE = "EXPLORE graph FROM a"
+
+
+def test_race_kind_by_plan_shape():
+    assert race_kind(KADANE) == "kadane"
+    assert race_kind(TOPK) == "topk"
+    assert race_kind(EXPLORE) == "duel"
+    assert race_kind("GROUP nums BY value") == "none"
+
+
+def test_kadane_race_answers_match_and_rune_wins():
+    seen = []
+    report = race(KADANE, n=2000, on_lane=seen.append)
+    assert report.kind == "speed" and report.n == 2000 and report.same
+    baseline, rune_lane = report.lanes
+    assert baseline.role == "baseline" and rune_lane.role == "rune"
+    assert baseline.plan == "MAXIMIZE SUM OVER CONTIGUOUS nums"
+    assert rune_lane.plan == "KADANE(maximize)"
+    assert rune_lane.ms < baseline.ms
+    assert report.speedup > 10
+    assert [lane["role"] for lane in seen] == ["rune", "baseline"]
+
+
+def test_kadane_race_is_seeded():
+    a = race(KADANE, n=500, seed=7)
+    b = race(KADANE, n=500, seed=7)
+    assert a.lanes[0].preview == b.lanes[0].preview
+
+
+def test_topk_race_is_step_only_and_reports_the_shared_prefix():
+    report = race(TOPK, n=20_000)
+    assert report.kind == "speed" and report.same
+    baseline, rune_lane = report.lanes
+    assert baseline.plan == "ORDER BY count DESC → TAKE 3"
+    assert rune_lane.plan == "TOP_K(count, 3)"
+    assert "GROUP nums BY value → COUNT EACH group" in report.caption
+    assert " ms)" in report.caption
+
+
+def test_weighted_duel_lists_the_nodes_bfs_gets_wrong():
+    report = race(EXPLORE)  # no data: the default weighted graph
+    assert report.kind == "duel" and not report.same
+    assert report.lanes[0].name == "if it always used BFS"
+    assert report.lanes[1].name == "Rune chose Dijkstra"
+    wrong = {r.node: (r.baseline, r.rune) for r in report.mismatches}
+    assert wrong == {"b": (1, 2), "d": (2, 3)}
+    assert len(report.rows) == 4
+
+
+def test_unweighted_duel_agrees_and_rune_picks_bfs():
+    graph = {"a": [("b", 1)], "b": [("c", 1)], "c": []}
+    report = race(EXPLORE, data=graph)
+    assert report.same and report.mismatches == ()
+    assert report.lanes[1].name == "Rune chose BFS"
+
+
+def test_negative_edge_duel_uses_bellman_ford():
+    graph = {"a": [("b", 4), ("c", 2)], "c": [("b", -3)], "b": [("d", 1)], "d": []}
+    report = race(EXPLORE, data=graph)
+    assert report.lanes[0].name == "if it always used Dijkstra"
+    assert report.lanes[1].name == "Rune chose Bellman-Ford"
+
+
+def test_negative_cycle_reports_an_error_instead_of_lanes():
+    report = race(EXPLORE, data={"a": [("b", 1)], "b": [("a", -3)]})
+    assert report.kind == "duel" and report.lanes == ()
+    assert "negative cycle" in report.error
+
+
+def test_nothing_to_race():
+    assert race("GROUP nums BY value").kind == "none"
+    merged = race("GROUP nums BY value\nTAKE 5\nTAKE 3")
+    assert merged.kind == "none" and "TAKE" in merged.caption
+
+
+def test_syntax_error_raises():
+    with pytest.raises(RuneSyntaxError):
+        race("FILTER nums")
+
+
+def test_report_is_json_ready():
+    json.dumps(race(KADANE, n=300).to_dict())
+    json.dumps(race(EXPLORE).to_dict())
