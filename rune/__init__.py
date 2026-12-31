@@ -13,5 +13,6 @@ from rune.api import (
     compile,
     run,
 )
+from rune.judge import CheckReport, UnsupportedShape, check
 
 __version__ = "0.2.0"
