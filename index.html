@@ -4,10 +4,10 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Rune · an optimizing compiler that proves its choices</title>
-<meta name="description" content="Describe the algorithm; Rune chooses the implementation, races it against your program as written, and judges any solution against the intent. Live in your browser." />
+<meta name="description" content="Declare the computation; Rune's optimizer selects the algorithm, benchmarks it against the literal plan, and verifies any implementation against a Rune spec. Runs in your browser." />
 <meta property="og:type" content="website" />
 <meta property="og:title" content="Rune — the compiler chooses your algorithm, and proves it" />
-<meta property="og:description" content="Race the program you wrote against the plan Rune chose, or let Rune judge your own solution. Runs live in your browser, no install." />
+<meta property="og:description" content="Benchmark the literal plan against the optimized plan, or verify your own implementation against a Rune spec. Runs in your browser, no install." />
 <meta property="og:url" content="https://tharun99856.github.io/rune/" />
 <meta property="og:image" content="https://tharun99856.github.io/rune/assets/og.png" />
 <meta property="og:image:width" content="1200" />
@@ -15,7 +15,7 @@
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:image" content="https://tharun99856.github.io/rune/assets/og.png" />
 <meta name="twitter:title" content="Rune — the compiler chooses your algorithm, and proves it" />
-<meta name="twitter:description" content="Race the program you wrote against the plan Rune chose, or let Rune judge your own solution. Live in your browser." />
+<meta name="twitter:description" content="Benchmark the literal plan against the optimized plan, or verify your own implementation against a Rune spec. Runs in your browser." />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M8 3 V21 M8 3 L17 7 L8 11 M8 11 L18 21' fill='none' stroke='%23d1592f' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -64,8 +64,6 @@
   }
   .tagline{ max-width:560px; margin:26px auto 0; font-size:19px; color:var(--bone); }
   .tagline b{ color:var(--ember-2); font-weight:500; font-style:italic; }
-  .raido{ margin:20px 0 0; font-size:13px; color:var(--faint); letter-spacing:.02em; }
-  .raido .g{ font-family:var(--runic); color:var(--ember); font-size:17px; margin-right:7px; }
 
   /* ---- mode switch ---- */
   .modes{
@@ -229,7 +227,7 @@
 <body>
 <div class="wrap">
   <header>
-    <p class="kicker reveal d1">Proof-carrying &middot; algorithm-first compiler</p>
+    <p class="kicker reveal d1">Declarative language &middot; optimizing compiler</p>
     <div class="lockup reveal d2">
       <svg class="mark" viewBox="0 0 24 24" aria-hidden="true">
         <path d="M8 3 V21 M8 3 L17 7 L8 11 M8 11 L18 21" fill="none" stroke-width="2.1"
@@ -237,16 +235,14 @@
       </svg>
       <h1 class="wordmark">RUNE</h1>
     </div>
-    <p class="tagline reveal d3">You describe the algorithm. The compiler chooses the
-      implementation, <b>and proves it correct.</b></p>
-    <p class="raido reveal d4"><span class="g">&#5809;</span>Raid&#333; &middot; the rune of the
-      journey, the choosing of a path.</p>
+    <p class="tagline reveal d3">Declare the computation. The optimizer selects the algorithm
+      <b>and checks it against the literal plan.</b></p>
   </header>
 
   <main>
     <div class="modes reveal d5" role="tablist" aria-label="Mode">
-      <button role="tab" id="tab-race" aria-controls="mode-race" aria-selected="true">Compile &amp; race</button>
-      <button role="tab" id="tab-judge" aria-controls="mode-judge" aria-selected="false">Judge my solution</button>
+      <button role="tab" id="tab-race" aria-controls="mode-race" aria-selected="true">Compile</button>
+      <button role="tab" id="tab-judge" aria-controls="mode-judge" aria-selected="false">Verify</button>
     </div>
 
     <section id="mode-race" role="tabpanel" aria-labelledby="tab-race">
@@ -257,11 +253,11 @@
         <button data-ex="bad">Rejected example</button>
       </div>
       <div class="slab">
-        <label for="prog">Program &middot; say what you want</label>
+        <label for="prog">Source &middot; Rune</label>
         <textarea id="prog" spellcheck="false"></textarea>
       </div>
       <div class="slab">
-        <label for="data">Sample data &middot; optional Python literal, to actually run it</label>
+        <label for="data">Input &middot; Python literal, optional</label>
         <textarea id="data" spellcheck="false"></textarea>
       </div>
       <div class="run">
@@ -276,9 +272,9 @@
 
       <section class="slab" id="race" aria-labelledby="race-h" hidden>
         <div class="race-head">
-          <h2 class="slab-title" id="race-h">The race</h2>
+          <h2 class="slab-title" id="race-h">Benchmark</h2>
           <div class="sizes" id="sizes" role="group" aria-label="Input size"></div>
-          <button id="race-go" class="primary small" disabled>Start the race</button>
+          <button id="race-go" class="primary small" disabled>Run benchmark</button>
           <button class="ghost stop" type="button" hidden>Stop</button>
         </div>
         <p class="lede race-intro" id="race-intro"></p>
@@ -296,15 +292,15 @@
         <button data-jx="path">BFS on a weighted graph</button>
       </div>
       <div class="slab">
-        <label for="intent">Intent &middot; what the function must do, in Rune</label>
+        <label for="intent">Specification &middot; Rune</label>
         <textarea id="intent" spellcheck="false"></textarea>
       </div>
       <div class="slab">
-        <label for="code">Your solution &middot; Python, the last def is judged</label>
+        <label for="code">Implementation &middot; Python, the last def is verified</label>
         <textarea id="code" spellcheck="false"></textarea>
       </div>
       <div class="run">
-        <button id="judge" class="primary" disabled>Judge</button>
+        <button id="judge" class="primary" disabled>Verify</button>
         <span class="status" data-status></span>
         <button class="ghost stop" type="button" hidden>Stop</button>
         <button class="ghost share" type="button">Copy link</button>
@@ -316,22 +312,22 @@
     </section>
 
     <section class="slab pyuse" aria-labelledby="py-h">
-      <h2 class="slab-title" id="py-h">Use it from Python</h2>
+      <h2 class="slab-title" id="py-h">Python API</h2>
 <pre><code>pip install rune-lang
 
 import rune
 r = rune.run("MAXIMIZE SUM OVER CONTIGUOUS nums", nums=prices)
 r.value   <span class="c"># the answer</span>
-r.plan    <span class="c"># KADANE(maximize), and why it was chosen</span>
+r.plan    <span class="c"># KADANE(maximize), with the rule that selected it</span>
 
 rune.check(my_solution, "MAXIMIZE SUM OVER CONTIGUOUS nums")
-          <span class="c"># judges any implementation; shrinks the failure</span></code></pre>
+          <span class="c"># property-based verification, minimal counterexample</span></code></pre>
     </section>
   </main>
 </div>
 <footer>
-  Rune runs entirely in your browser via <a href="https://pyodide.org">Pyodide</a>. No server, no install.
-  &nbsp;&middot;&nbsp; <a href="https://github.com/tharun99856/rune">source &amp; the story on GitHub</a>
+  Runs client-side on <a href="https://pyodide.org">Pyodide</a> (CPython compiled to WebAssembly). No server.
+  &nbsp;&middot;&nbsp; <a href="https://github.com/tharun99856/rune">Source &amp; design log on GitHub</a>
 </footer>
 
 <script>
@@ -393,7 +389,7 @@ function startWorker() {
   worker.onerror = e => setStatus("The compiler failed to start: " + (e.message || "unknown error"));
   return ask("boot").then(() => {
     ready = true; syncButtons();
-    setStatus("Ready. Running the real Rune optimizer.");
+    setStatus("Ready · CPython on WebAssembly, in a worker");
   }).catch(e => { if (e.message !== "stopped") setStatus("Failed to load: " + e.message); });
 }
 
@@ -403,7 +399,7 @@ function stopWorker() {
   pending.clear();
   busy = false;
   document.querySelectorAll(".stop").forEach(b => b.hidden = true);
-  setStatus("Stopped. Restarting the compiler…");
+  setStatus("Cancelled. Restarting the worker…");
   startWorker();
 }
 document.querySelectorAll(".stop").forEach(b => b.onclick = stopWorker);
@@ -438,12 +434,12 @@ function render(res) {
     return;
   }
   verdict.className = "verdict ok";
-  verdict.textContent = "✓  Valid · the compiler understands this";
+  verdict.textContent = "✓  Compiled";
   let html = "";
   if (res.choices.length === 0) {
-    html += '<p class="lede">No rewrite needed; this is already the direct plan.</p>';
+    html += '<p class="lede">No rewrite applies. The literal plan runs as is.</p>';
   } else {
-    html += '<p class="lede">The compiler recognized the intent and chose an algorithm:</p>';
+    html += '<p class="lede">Rewrites applied:</p>';
     for (const c of res.choices) {
       html += '<div class="choice"><div class="lo">' + esc(c.before) + '</div>' +
               '<div class="hi">→ ' + esc(c.after) + '</div>' +
@@ -452,7 +448,7 @@ function render(res) {
   }
   if (res.data_error) { html += '<div class="err">' + esc(res.data_error) + '</div>'; }
   else if (res.result !== null && res.result !== undefined) {
-    html += '<p class="lede" style="margin:4px 0 8px">Result on your data:</p>';
+    html += '<p class="lede" style="margin:4px 0 8px">Output:</p>';
     html += '<div class="result">' + esc(res.result) + '</div>';
   }
   body.innerHTML = html;
@@ -491,17 +487,17 @@ function setupRace(kind) {
   raceSize = sizes.length ? DEFAULT_SIZE[kind] : null;
   markSize();
   const duel = kind === "duel";
-  $("race-h").textContent = duel ? "The duel" : "The race";
-  $("race-go").textContent = duel ? "Start the duel" : "Start the race";
+  $("race-h").textContent = duel ? "Differential test" : "Benchmark";
+  $("race-go").textContent = duel ? "Run test" : "Run benchmark";
   $("race-intro").textContent = duel
-    ? "Same graph, two algorithms. Rune picked one from the data; see what the other would have answered."
-    : "Your program run exactly as written, against the plan Rune chose. Python measures both and compares the answers.";
+    ? "Runs the algorithm the optimizer selected and the one it rejected on the same graph, then diffs the distances node by node."
+    : "Executes the literal plan (no rewrites) and the optimized plan on the same input, checks that the outputs are identical, then times each.";
 }
 
 function buildLanes(kind) {
   const names = kind === "duel"
-    ? { baseline: "The other algorithm", rune: "Rune's choice" }
-    : { baseline: "As written", rune: "Rune chose" };
+    ? { baseline: "Rejected", rune: "Selected" }
+    : { baseline: "Literal plan", rune: "Optimized plan" };
   $("lanes").innerHTML = ["baseline", "rune"].map(role =>
     '<div class="lane ' + role + '" data-role="' + role + '">' +
       '<div class="lane-top"><span class="lane-name">' + names[role] + '</span>' +
@@ -541,7 +537,7 @@ function renderDuel(r) {
   const [b, ru] = r.lanes;
   const fmtD = v => v === null || v === undefined ? "unreachable" : String(v);
   let h = '<table class="duel"><thead><tr><th>Node</th><th>' + esc(b.plan) + '</th><th>' +
-          esc(ru.plan) + ' · Rune</th></tr></thead><tbody>';
+          esc(ru.plan) + ' · selected</th></tr></thead><tbody>';
   for (const row of r.rows) {
     const wrong = row.baseline !== row.rune;
     h += '<tr><td>' + esc(row.node) + '</td><td class="' + (wrong ? "wrong" : "") + '">' +
@@ -565,16 +561,16 @@ function showReport(r) {
   const seal = $("seal");
   if (r.kind === "speed") {
     seal.className = "seal " + (r.same ? "ok" : "bad");
-    if (!r.same) seal.textContent = "✗ The answers differ (that is a bug; please report it)";
-    else if (r.memory_ratio) seal.textContent = "✓ Same answer · " + fmtX(r.memory_ratio) + " less memory" +
-      (r.speedup >= 1.2 ? " · " + fmtX(r.speedup) + " faster" : "");
-    else seal.textContent = "✓ Same answer · " + fmtX(r.speedup) + " faster";
+    if (!r.same) seal.textContent = "✗ Outputs differ · optimizer bug, please report it";
+    else if (r.memory_ratio) seal.textContent = "✓ Outputs identical · " + fmtX(r.memory_ratio) + " lower peak memory" +
+      (r.speedup >= 1.2 ? " · " + fmtX(r.speedup) + " speedup" : "");
+    else seal.textContent = "✓ Outputs identical · " + fmtX(r.speedup) + " speedup";
   } else {
     const wrong = r.mismatches.length, other = r.lanes[0].plan;
     seal.className = "seal ok";
     seal.textContent = wrong
-      ? "✓ Rune's pick is right · " + other + " would be wrong on " + wrong + " node" + (wrong === 1 ? "" : "s")
-      : "✓ Both agree on this graph";
+      ? "✓ Selected plan correct · " + other + " diverges on " + wrong + " node" + (wrong === 1 ? "" : "s")
+      : "✓ Outputs agree on this graph";
     renderDuel(r);
   }
   $("caption").textContent = r.caption;
@@ -593,14 +589,14 @@ $("race-go").onclick = async () => {
   };
   if (!REDUCED) raf = requestAnimationFrame(tick);
   setBusy(true, stopBtn);
-  setStatus(kind === "duel" ? "Running the duel…" : "Racing…");
+  setStatus(kind === "duel" ? "Running differential test…" : "Benchmarking…");
   try {
     const report = await ask("race",
       { src: $("prog").value, n: raceSize, data: kind === "duel" ? $("data").value : "" },
       lane => { running.delete(lane.role); fillLane(lane); });
     running.clear();
     showReport(report);
-    setStatus("Ready. Running the real Rune optimizer.");
+    setStatus("Ready · CPython on WebAssembly, in a worker");
   } catch (e) {
     $("lanes").querySelectorAll(".bar.grinding").forEach(bar => bar.classList.remove("grinding"));
     if (e.message === "stopped") { $("seal").className = "seal"; $("seal").textContent = "Stopped."; }
@@ -621,26 +617,26 @@ function renderJudge(r) {
   $("jout").hidden = false;
   const v = $("jverdict"), b = $("jbody");
   if (r.error) {
-    v.className = "verdict bad"; v.textContent = "✗  Couldn't judge this";
+    v.className = "verdict bad"; v.textContent = "✗  Can't verify this";
     b.innerHTML = '<div class="err">' + esc(r.error) + '</div>';
     return;
   }
   if (r.passed) {
-    v.className = "verdict ok"; v.textContent = "✓  Passed " + r.cases + " cases";
-    b.innerHTML = '<p class="lede">Rune checked <code>' + esc(r.function) + '</code> against the intent run exactly as written, on ' +
-      r.cases + ' inputs: hand-picked edge cases first, then random ones (seed 0). Shape: ' + esc(r.shape) + '.</p>';
+    v.className = "verdict ok"; v.textContent = "✓  No counterexample in " + r.cases + " cases";
+    b.innerHTML = '<p class="lede">Checked <code>' + esc(r.function) + '</code> against the specification\'s literal plan on ' +
+      r.cases + ' inputs: edge cases first, then random (seed 0). Shape: ' + esc(r.shape) + '.</p>';
     return;
   }
   v.className = "verdict bad";
-  v.textContent = r.raised ? "✗  Your function crashed" : "✗  Wrong answer found";
+  v.textContent = r.raised ? "✗  Implementation raised" : "✗  Counterexample found";
   const shrunk = r.original_size > r.shrunk_size ? ", shrunk from " + r.original_size + " " + r.unit : "";
   b.innerHTML =
-    '<div class="fact"><div class="lo">Smallest input that breaks it</div><div class="hi">' + esc(r.input) + '</div></div>' +
-    '<div class="fact"><div class="lo">The intent says</div><div class="hi ok">' + esc(r.expected) + '</div></div>' +
-    '<div class="fact"><div class="lo">' + (r.raised ? "Your function raised" : "You returned") + '</div>' +
+    '<div class="fact"><div class="lo">Minimal counterexample</div><div class="hi">' + esc(r.input) + '</div></div>' +
+    '<div class="fact"><div class="lo">Expected · spec</div><div class="hi ok">' + esc(r.expected) + '</div></div>' +
+    '<div class="fact"><div class="lo">' + (r.raised ? "Raised" : "Actual") + '</div>' +
     '<div class="hi bad">' + esc(r.raised || r.got) + '</div></div>' +
-    '<p class="lede">Found on case ' + r.failing_case + shrunk + '. The intent\'s answer comes from the plan run as written, ' +
-    'before any optimization, so the judge does not depend on the optimizer being right.</p>';
+    '<p class="lede">Falsified on case ' + r.failing_case + shrunk + '. Expected values come from the literal plan, ' +
+    'before any rewrite, so verification never trusts the optimizer.</p>';
 }
 
 $("judge").onclick = async () => {
@@ -649,7 +645,7 @@ $("judge").onclick = async () => {
   setStatus("Judging…");
   try {
     renderJudge(await ask("check", { src: $("intent").value, code: $("code").value }));
-    setStatus("Ready. Running the real Rune optimizer.");
+    setStatus("Ready · CPython on WebAssembly, in a worker");
   } catch (e) {
     if (e.message !== "stopped") renderJudge({ error: e.message });
   } finally { setBusy(false, stopBtn); }
@@ -702,7 +698,7 @@ function restoreFromHash() {
 setExample("kadane");
 setJudgeExample("kadane");
 restoreFromHash();
-setStatus("Kindling the compiler (Python, in a background worker)…");
+setStatus("Loading CPython (WebAssembly) in a worker…");
 startWorker();
 </script>
 </body>

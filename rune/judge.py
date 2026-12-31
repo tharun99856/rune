@@ -50,15 +50,15 @@ class CheckReport:
 
     def __str__(self):
         if self.passed:
-            return f"✓ passed {self.cases} cases ({self.shape})"
+            return f"✓ no counterexample in {self.cases} cases ({self.shape})"
         if self.raised:
-            what = f"your function raised {self.raised}"
+            what = f"raised {self.raised}"
         else:
-            what = f"you returned {self.got!r}, the intent says {self.expected!r}"
+            what = f"expected {self.expected!r}, got {self.got!r}"
         where = f"case {self.failing_case}"
         if self.original_size is not None and self.original_size > len(self.shrunk_input):
             where += f", shrunk from {self.original_size} {self.unit}"
-        return f"✗ fails on {self.shrunk_input!r}: {what} ({where})"
+        return f"✗ counterexample {self.shrunk_input!r}: {what} ({where})"
 
     __repr__ = __str__
 

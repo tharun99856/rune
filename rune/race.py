@@ -1,4 +1,4 @@
-"""The Race: the program run exactly as written against the plan Rune chose,
+"""Benchmark: the literal plan (no rewrites) executed against the optimized plan,
 timed by Python, answers compared. Every number the playground shows comes
 from here; the page only animates. See DECISIONS.md, "Race timings come from
 Python; Top-K is raced step-only".
@@ -100,11 +100,11 @@ def race(source, n=None, seed=42, data=None, on_lane=None) -> RaceReport:
         return _duel(prog, DEFAULT_GRAPH if data is None else data, on_lane)
     if {d.rule for d in prog.decisions} == {"COALESCE_TAKES"}:
         caption = (
-            "The only rewrite here merges back-to-back TAKEs into one. "
-            "It saves a pass, but there is nothing worth racing."
+            "The only rewrite is COALESCE_TAKES, which merges adjacent TAKEs. "
+            "It saves one pass, too small to benchmark."
         )
     else:
-        caption = "Nothing to race: no rewrite applies, so this program already runs as written."
+        caption = "No rewrite applies, so the literal plan is the only plan. Nothing to benchmark."
     return RaceReport(kind="none", caption=caption)
 
 
@@ -171,13 +171,13 @@ def _race_kadane(prog, n, seed, on_lane):
     rune_raw, rune_ms, rune_runs = _timed(run_program, list(prog.plan_steps), data)
     rune_value = to_plain(rune_raw)
     rune_lane = _emit(on_lane, Lane(
-        "rune", "Rune chose", describe_plan(prog.plan_steps), "O(n)", rune_ms,
+        "rune", "Optimized plan", describe_plan(prog.plan_steps), "O(n)", rune_ms,
         _preview(rune_value), rune_runs,
     ))
     base_raw, base_ms, base_runs = _timed(run_program, list(prog.steps), data)
     base_value = to_plain(base_raw)
     base_lane = _emit(on_lane, Lane(
-        "baseline", "As written", describe_plan(prog.steps), "O(n²)", base_ms,
+        "baseline", "Literal plan", describe_plan(prog.steps), "O(n²)", base_ms,
         _preview(base_value), base_runs,
     ))
     caption = (
@@ -202,14 +202,14 @@ def _race_topk(prog, n, seed, on_lane):
     rune_value = to_plain(rune_raw)
     rune_kb = _peak_kb(run_program, [topk], shared)
     rune_lane = _emit(on_lane, Lane(
-        "rune", "Rune chose", describe_step(topk), "O(m log k)", rune_ms,
+        "rune", "Optimized plan", describe_step(topk), "O(m log k)", rune_ms,
         _preview(rune_value), rune_runs, rune_kb,
     ))
     base_raw, base_ms, base_runs = _timed(run_program, literal, shared)
     base_value = to_plain(base_raw)
     base_kb = _peak_kb(run_program, literal, shared)
     base_lane = _emit(on_lane, Lane(
-        "baseline", "As written", describe_plan(literal), "O(m log m)", base_ms,
+        "baseline", "Literal plan", describe_plan(literal), "O(m log m)", base_ms,
         _preview(base_value), base_runs, base_kb,
     ))
     memory_ratio = base_kb / rune_kb if base_kb and rune_kb else None
@@ -219,21 +219,20 @@ def _race_topk(prog, n, seed, on_lane):
     if prefix:
         before = (
             f"The steps before it ({describe_plan(prefix)}) cost the same either way, so they "
-            f"ran once, shared ({prefix_ms:,.0f} ms), and only the rewritten step is raced."
+            f"ran once, shared ({prefix_ms:,.0f} ms), and only the rewritten step is timed."
         )
     else:
         before = "The raw data feeds the rewritten step directly."
     if speedup >= 1.2:
-        timing = f"On time the heap is {speedup:.1f}× faster, a real but modest win."
+        timing = f"Time: the heap is {speedup:.1f}× faster."
     else:
         timing = (
-            f"On time the difference is small here ({speedup:.2f}×), so the win to look at "
-            "is memory."
+            f"Time: {speedup:.2f}×, marginal at this size; the gain here is memory."
         )
     if memory_ratio:
         memory = (
-            f" At peak, sorting held {base_kb:,.0f} KB extra and the heap {rune_kb:,.1f} KB: "
-            f"{memory_ratio:,.0f}× less."
+            f" Peak allocation: sort +{base_kb:,.0f} KB, heap +{rune_kb:,.1f} KB "
+            f"({memory_ratio:,.0f}× lower)."
         )
     else:
         memory = ""
@@ -269,12 +268,12 @@ def _duel(prog, graph, on_lane):
             error=str(e),
         )
     rune_lane = _emit(on_lane, Lane(
-        "rune", f"Rune chose {rune}", rune, rune_o, rune_ms, _preview(rune_dist), rune_runs,
+        "rune", "Selected", rune, rune_o, rune_ms, _preview(rune_dist), rune_runs,
     ))
     base_fn, base_o = _ALGORITHMS[baseline]
     base_dist, base_ms, base_runs = _timed(base_fn, graph, step.start)
     base_lane = _emit(on_lane, Lane(
-        "baseline", f"if it always used {baseline}", baseline, base_o, base_ms,
+        "baseline", "Rejected", baseline, base_o, base_ms,
         _preview(base_dist), base_runs,
     ))
 

@@ -67,6 +67,16 @@ def test_topk_race_measures_peak_memory_for_both_lanes():
     assert "KB" in report.caption
 
 
+def test_speed_lanes_are_named_for_the_two_plans():
+    assert [lane.name for lane in race(KADANE, n=300).lanes] == ["Literal plan", "Optimized plan"]
+    assert [lane.name for lane in race(TOPK, n=2_000).lanes] == ["Literal plan", "Optimized plan"]
+
+
+def test_topk_caption_reports_peak_allocation_per_plan():
+    caption = race(TOPK, n=2_000).caption
+    assert "Peak allocation: sort +" in caption and "lower)" in caption
+
+
 def test_time_only_lanes_carry_no_memory_figure():
     baseline, rune_lane = race(KADANE, n=300).lanes
     assert baseline.peak_kb is None and rune_lane.peak_kb is None
@@ -75,8 +85,8 @@ def test_time_only_lanes_carry_no_memory_figure():
 def test_weighted_duel_lists_the_nodes_bfs_gets_wrong():
     report = race(EXPLORE)  # no data: the default weighted graph
     assert report.kind == "duel" and not report.same
-    assert report.lanes[0].name == "if it always used BFS"
-    assert report.lanes[1].name == "Rune chose Dijkstra"
+    assert (report.lanes[0].name, report.lanes[0].plan) == ("Rejected", "BFS")
+    assert (report.lanes[1].name, report.lanes[1].plan) == ("Selected", "Dijkstra")
     wrong = {r.node: (r.baseline, r.rune) for r in report.mismatches}
     assert wrong == {"b": (1, 2), "d": (2, 3)}
     assert len(report.rows) == 4
@@ -86,14 +96,14 @@ def test_unweighted_duel_agrees_and_rune_picks_bfs():
     graph = {"a": [("b", 1)], "b": [("c", 1)], "c": []}
     report = race(EXPLORE, data=graph)
     assert report.same and report.mismatches == ()
-    assert report.lanes[1].name == "Rune chose BFS"
+    assert (report.lanes[1].name, report.lanes[1].plan) == ("Selected", "BFS")
 
 
 def test_negative_edge_duel_uses_bellman_ford():
     graph = {"a": [("b", 4), ("c", 2)], "c": [("b", -3)], "b": [("d", 1)], "d": []}
     report = race(EXPLORE, data=graph)
-    assert report.lanes[0].name == "if it always used Dijkstra"
-    assert report.lanes[1].name == "Rune chose Bellman-Ford"
+    assert (report.lanes[0].name, report.lanes[0].plan) == ("Rejected", "Dijkstra")
+    assert (report.lanes[1].name, report.lanes[1].plan) == ("Selected", "Bellman-Ford")
 
 
 def test_negative_cycle_reports_an_error_instead_of_lanes():

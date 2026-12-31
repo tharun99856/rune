@@ -57,7 +57,7 @@ def bfs_solution(graph, start):
 def test_correct_kadane_passes():
     report = check(good_kadane, KADANE)
     assert report and report.passed and report.cases == 300
-    assert str(report).startswith("✓ passed 300 cases")
+    assert str(report).startswith("✓ no counterexample in 300 cases")
 
 
 def test_classic_kadane_bug_shrinks_to_minus_one():
@@ -65,7 +65,7 @@ def test_classic_kadane_bug_shrinks_to_minus_one():
     assert not report
     assert report.shrunk_input == [-1]
     assert report.expected == -1 and report.got == 0
-    assert "fails on [-1]" in str(report)
+    assert str(report) == "✗ counterexample [-1]: expected -1, got 0 (case 2)"
     assert isinstance(report, CheckReport)
 
 
@@ -88,7 +88,7 @@ def test_a_raising_function_fails_with_the_exception_named():
     assert not report
     assert report.raised.startswith("ZeroDivisionError")
     assert report.shrunk_input == [0]
-    assert "your function raised ZeroDivisionError" in str(report)
+    assert ": raised ZeroDivisionError" in str(report)
 
 
 def test_topk_accepts_pairs_and_keys_with_any_tie_order():

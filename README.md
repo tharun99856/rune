@@ -12,9 +12,10 @@
 > through the logic of the algorithm, not the boilerplate of writing it.
 > It grew from there.
 
-**▶ Try it in your browser: https://tharun99856.github.io/rune/** — race the
-program you wrote against the plan Rune chose, or let Rune judge your own
-solution. The real optimizer, running as Python via Pyodide, no install.
+**▶ Try it in your browser: https://tharun99856.github.io/rune/** — benchmark
+the literal plan against the optimized plan, or verify your own implementation
+against a Rune spec. The real optimizer, running in CPython on WebAssembly
+(Pyodide), no install.
 
 **You describe the algorithm. The compiler chooses the implementation — and
 proves it correct.**
@@ -108,12 +109,12 @@ same plan as compiled C++.
 Install it from PyPI: `pip install rune-lang`. For the compiled backends,
 `pip install "rune-lang[backends]"`.
 
-## Rune judges your code
+## Verify any implementation
 
-Write the intent once. Rune checks any implementation of it (yours, a
-classmate's, a model's) against the program run exactly as written, on
-hundreds of generated inputs, and shrinks the first failure to the smallest
-input that still breaks it:
+Write the specification once, in Rune. `rune.check` runs any implementation of
+it (yours, a classmate's, a model's) on hundreds of generated inputs, compares
+each output with the literal plan's, and shrinks the first failure to a minimal
+counterexample:
 
 ```python
 def max_subarray(nums):
@@ -124,14 +125,13 @@ def max_subarray(nums):
     return best
 
 print(rune.check(max_subarray, "MAXIMIZE SUM OVER CONTIGUOUS nums"))
-# ✗ fails on [-1]: you returned 0, the intent says -1 (case 2)
+# ✗ counterexample [-1]: expected -1, got 0 (case 2)
 ```
 
 `assert rune.check(...)` works in pytest. Three shapes are supported: best
 contiguous sum, frequency ranking (top-k; any valid tie order passes), and
 shortest distances. Anything else raises `rune.UnsupportedShape`, never a
-silent pass. The playground's **Judge my solution** tab does this in your
-browser.
+silent pass. The playground's **Verify** tab does this in your browser.
 
 ## The one thing that makes Rune Rune
 
