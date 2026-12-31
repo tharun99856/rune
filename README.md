@@ -105,7 +105,8 @@ avoiding. Turn it on per call with `prove=True`, or for a whole test run with
 `RUNE_PROVE=1`. With the optional backends installed, `backend="cpp"` runs the
 same plan as compiled C++.
 
-Install from GitHub: `pip install git+https://github.com/tharun99856/rune`.
+Install it from PyPI: `pip install rune-lang`. For the compiled backends,
+`pip install "rune-lang[backends]"`.
 
 ## Rune judges your code
 
