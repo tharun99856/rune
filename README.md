@@ -1,6 +1,6 @@
 <p align="center">
   <a href="https://tharun99856.github.io/rune/">
-    <img src="assets/og.png" alt="Rune — the compiler chooses your algorithm, and proves it" width="720">
+    <img src="https://raw.githubusercontent.com/tharun99856/rune/main/assets/og.png" alt="Rune — the compiler chooses your algorithm, and proves it" width="720">
   </a>
 </p>
 
@@ -12,8 +12,9 @@
 > through the logic of the algorithm, not the boilerplate of writing it.
 > It grew from there.
 
-**▶ Try it in your browser: https://tharun99856.github.io/rune/** — the real
-optimizer, running as Python via Pyodide, no install.
+**▶ Try it in your browser: https://tharun99856.github.io/rune/** — race the
+program you wrote against the plan Rune chose, or let Rune judge your own
+solution. The real optimizer, running as Python via Pyodide, no install.
 
 **You describe the algorithm. The compiler chooses the implementation — and
 proves it correct.**
@@ -70,6 +71,66 @@ Rewrote: ORDER BY count DESC + TAKE 2  ->  TOP_K(count, 2)
 Graphs are JSON objects (`{"a": [["b", 1]], ...}`); `EXPLORE` picks BFS,
 Dijkstra, or Bellman-Ford from the data it finds. What each step consumes and
 produces is specified in `docs/language/DATA_MODEL.md`.
+
+## Use it from Python
+
+Rune embeds the way regex does: a small language in a string, compiled once,
+run many times. Inputs bind by name, like SQL parameters, and every result
+carries the plan that produced it.
+
+```python
+import rune
+
+top = rune.compile("""
+GROUP nums BY value
+COUNT EACH group
+ORDER BY count DESC
+TAKE 2
+""")
+top.inputs          # ('nums',)
+print(top.explain())
+# compile time: ORDER BY count DESC + TAKE 2  ->  TOP_K(count, 2)
+#   why: ORDER immediately followed by TAKE recognized as top-k selection; ...
+
+r = top(nums=[1, 1, 1, 2, 2, 3, 4, 4, 4, 4])
+r.value             # [(4, 4), (1, 3)]  -- plain Python
+r.plan              # each decision: what was chosen, when, and why
+
+top(nums=data, prove=True)     # also runs the literal plan; raises rune.ProofError if they differ
+rune.run("MAXIMIZE SUM OVER CONTIGUOUS nums", nums=prices).value   # one-liner, cached
+```
+
+Proof is off by default, because a proof runs the slow literal plan you were
+avoiding. Turn it on per call with `prove=True`, or for a whole test run with
+`RUNE_PROVE=1`. With the optional backends installed, `backend="cpp"` runs the
+same plan as compiled C++.
+
+Install from GitHub: `pip install git+https://github.com/tharun99856/rune`.
+
+## Rune judges your code
+
+Write the intent once. Rune checks any implementation of it (yours, a
+classmate's, a model's) against the program run exactly as written, on
+hundreds of generated inputs, and shrinks the first failure to the smallest
+input that still breaks it:
+
+```python
+def max_subarray(nums):
+    best = cur = 0                   # the classic bug
+    for x in nums:
+        cur = max(x, cur + x)
+        best = max(best, cur)
+    return best
+
+print(rune.check(max_subarray, "MAXIMIZE SUM OVER CONTIGUOUS nums"))
+# ✗ fails on [-1]: you returned 0, the intent says -1 (case 2)
+```
+
+`assert rune.check(...)` works in pytest. Three shapes are supported: best
+contiguous sum, frequency ranking (top-k; any valid tie order passes), and
+shortest distances. Anything else raises `rune.UnsupportedShape`, never a
+silent pass. The playground's **Judge my solution** tab does this in your
+browser.
 
 ## The one thing that makes Rune Rune
 
@@ -155,7 +216,7 @@ native C++** — the optimized plan is generated as C++, compiled with a real
 clang toolchain (`zig`, no system compiler needed), run, and verified equal to
 the reference interpreter. Backends sit behind a common interface (Python
 interpreter, LLVM-JIT via Numba, native C++). Measured ~5x native over
-interpreted on Kadane at 5M elements, same answer. 115 tests, including ones
+interpreted on Kadane at 5M elements, same answer. 173 tests, including ones
 that compile and run real C++ on every run. See `docs/language/V0.1_FREEZE.md`
 for how the vocabulary was frozen and what got promoted since.
 

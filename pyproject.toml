@@ -1,10 +1,10 @@
 [build-system]
-requires = ["setuptools>=61.0"]
+requires = ["setuptools>=77.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "rune-lang"
-version = "0.1.0"
+version = "0.2.0"
 description = "The compiler chooses your algorithm, and proves it -- a closed-vocabulary DSL over collections and graphs."
 readme = "README.md"
 license = "MIT"

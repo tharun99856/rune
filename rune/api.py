@@ -55,8 +55,12 @@ class Proof:
     def __str__(self):
         return (
             "chosen plan equal to the literal plan on this data "
-            f"({self.chosen_ms:,.1f} ms vs {self.literal_ms:,.1f} ms)"
+            f"({_fmt_ms(self.chosen_ms)} vs {_fmt_ms(self.literal_ms)})"
         )
+
+
+def _fmt_ms(ms):
+    return f"{ms * 1000:,.0f} µs" if ms < 1 else f"{ms:,.1f} ms"
 
 
 @dataclass(frozen=True)

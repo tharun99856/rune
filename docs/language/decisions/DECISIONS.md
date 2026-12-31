@@ -364,3 +364,84 @@ naive baseline on 200 random arrays.
 it's exactly the closeable boundary, not an MVP shortcut. Extending to other
 *structural* scopes is future promotion work; extending to predicate scopes is
 forbidden by the ceiling entry above.
+
+---
+
+## The embed API borrows from regex and SQL; proof is opt-in
+
+**Category:** Architecture (API)
+**Status:** Accepted — 2026-12-31, the owner's call ("use Rune from Python, the way you'd use SQL — think deeper")
+**Revisit:** If a second host language gets an embedding, or if proving every call becomes cheap.
+**Maintenance Cost:** Low — a thin layer over parse/optimize/run (`rune/api.py`).
+
+**Decision:** `rune.compile(source)` returns a reusable program (regex's
+compile-once, run-many, with a 128-entry cache like `re`). Its one input binds
+by name, like a SQL parameter; `explain()` is EXPLAIN. Results are plain
+Python and carry their plan. `prove=True` (or `RUNE_PROVE=1`) also runs the
+literal plan and raises `ProofError` on any difference.
+
+**Reason:** SQL is the right analogy for "declare it, the engine picks the
+plan", and the wrong one for everything else: SQL data lives in a server,
+SQL's predicates are open, and SQL's planner is trusted rather than checked.
+Rune's data lives in the caller's memory, its vocabulary is closed, and its
+plans can be checked. The closest real relative is RE2 — a closed language
+that gives up backreferences to guarantee linear time, as Rune gives up
+predicates to keep its choices provable.
+
+**Trade-offs:** Proof is off by default because a proof costs exactly the
+slow plan the optimizer avoids; defaulting it on would make Rune slower than
+the naive code. SQL-style placeholders were not added (see
+`primitives/candidates/host-parameter-binding.md`).
+
+---
+
+## The judge's oracle is the literal plan
+
+**Category:** Architecture (verification)
+**Status:** Accepted — 2026-12-31
+**Revisit:** If a supported shape's literal plan becomes too slow for small generated inputs.
+**Maintenance Cost:** Medium — one input generator, acceptance rule and shrinker per shape (`rune/judge.py`).
+
+**Decision:** `rune.check(fn, source)` compares `fn` against the program run
+exactly as written, never the optimized plan, on hand-picked edge cases then
+seeded random inputs, and shrinks the first failure. Three shapes only: best
+contiguous sum, frequency ranking, shortest distances. Others raise
+`UnsupportedShape`.
+
+**Reason:** The literal plan is obviously correct; the optimized plan is
+correct because it was checked against the literal one. Judging against the
+literal plan keeps the judge independent of the optimizer. Frequency ranking
+accepts any valid tie order, because a correct solution that breaks ties
+differently is still correct.
+
+**Trade-offs:** No in-process timeout (Python cannot stop a running
+function); the browser can, by terminating its worker.
+
+---
+
+## Race timings come from Python; Top-K is raced step-only
+
+**Category:** Architecture (honesty)
+**Status:** Accepted — 2026-12-31
+**Revisit:** Never for where times come from. The Top-K framing if Top-K gains a whole-pipeline win.
+**Maintenance Cost:** Low (`rune/race.py`).
+
+**Decision:** Every time on the playground is `time.perf_counter` inside the
+Python run; the page only animates and then shows Python's number. A lane
+faster than 30 ms is run again until 30 ms have passed, and its mean is shown
+with the run count. Top-K races only the rewritten ORDER+TAKE step, with the
+shared GROUP+COUNT run once and reported, and also measures each lane's peak
+extra memory with `tracemalloc`; the caption and seal lead with whichever win
+was actually measured. Shortest path is a correctness duel, not a speed race.
+
+**Reason:** Same finding as the complexity report: over the whole pipeline the
+Top-K rewrite is ~1.0–1.4x, because GROUP+COUNT dominates; the step alone is
+~1.4–2.4x in CPython (measured 2026-12-31). Racing the whole pipeline would
+show a near-tie and mislead; racing the step without saying so would oversell
+it. Two more findings from testing the page in a browser: a worker's timer is
+rounded to ~1 ms, so a 0.3 ms Kadane lane read as 1.00 ms (understating the
+win, or dividing by zero) until fast lanes were repeated; and in Pyodide the
+Top-K step's time win shrinks to ~1.1x, while its memory win is large
+(200K inputs: 1.2 MB of extra memory for the sort against 0.4 KB for the
+heap). A ~1.1x time gap can flip on a noisy run, so the page says it is small
+and shows the memory figure instead of printing a weak "faster".

@@ -95,6 +95,11 @@ def test_prove_true_fills_the_proof():
     assert "equal to the literal plan" in str(r.proof)
 
 
+def test_proof_text_uses_microseconds_below_a_millisecond():
+    text = str(rune.Proof(chosen_ms=0.004, literal_ms=2.5))
+    assert "4 µs vs 2.5 ms" in text
+
+
 def test_proof_is_off_by_default(monkeypatch):
     monkeypatch.delenv("RUNE_PROVE", raising=False)
     assert rune.compile(KADANE)([1, 2]).proof is None
