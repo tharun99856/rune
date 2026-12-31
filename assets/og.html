@@ -1,0 +1,43 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Spectral:ital,wght@0,400;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *{ box-sizing:border-box; margin:0; }
+  body{ width:1200px; height:630px; background:#16120d; color:#ece3d2; font-family:'Spectral',serif;
+        position:relative; overflow:hidden; }
+  body::after{ content:""; position:absolute; left:50%; top:-220px; width:1100px; height:620px; transform:translateX(-50%);
+               background:radial-gradient(ellipse at center, rgba(209,89,47,.18), transparent 62%); }
+  .in{ position:relative; z-index:1; padding:64px 80px; }
+  .lock{ display:flex; align-items:center; gap:18px; }
+  .lock svg{ width:52px; height:52px; }
+  .word{ font-family:'Cinzel',serif; font-weight:700; font-size:58px; letter-spacing:.14em; }
+  .tag{ font-size:30px; margin-top:22px; max-width:900px; }
+  .tag b{ color:#e2895d; font-style:italic; font-weight:400; }
+  .lanes{ margin-top:46px; display:grid; gap:20px; }
+  .row{ display:grid; grid-template-columns:190px 1fr 150px; align-items:center; gap:18px;
+        font-family:'JetBrains Mono',monospace; font-size:20px; }
+  .name{ font-family:'Cinzel',serif; font-weight:600; font-size:20px; letter-spacing:.06em; }
+  .track{ height:22px; background:#100c08; border:1px solid #3a2e21; border-radius:3px; overflow:hidden; }
+  .bar{ height:100%; }
+  .slow .bar{ width:100%; background:#8a7a62; } .fast .bar{ width:3px; background:#d1592f; }
+  .fast .name{ color:#e2895d; }
+  .t{ text-align:right; color:#9c8f79; }
+  .seal{ margin-top:34px; font-family:'Cinzel',serif; font-weight:700; font-size:40px; color:#9aa76c; letter-spacing:.03em; }
+  .note{ margin-top:10px; font-family:'JetBrains Mono',monospace; font-size:17px; color:#6f6455; }
+  .url{ position:absolute; right:80px; bottom:52px; z-index:1; font-family:'JetBrains Mono',monospace; font-size:18px; color:#6f6455; }
+</style></head>
+<body><div class="in">
+  <div class="lock">
+    <svg viewBox="0 0 24 24"><path d="M8 3 V21 M8 3 L17 7 L8 11 M8 11 L18 21" fill="none" stroke="#d1592f" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <div class="word">RUNE</div>
+  </div>
+  <p class="tag">You describe the algorithm. The compiler chooses it, <b>races it, and proves it.</b></p>
+  <div class="lanes">
+    <div class="row slow"><span class="name">As written</span><div class="track"><div class="bar"></div></div><span class="t">O(n²)</span></div>
+    <div class="row fast"><span class="name">Rune chose</span><div class="track"><div class="bar"></div></div><span class="t">O(n)</span></div>
+  </div>
+  <p class="seal">✓ Same answer · 400× faster</p>
+  <p class="note">4,000 random integers · timed in Python, in the browser</p>
+</div>
+<div class="url">tharun99856.github.io/rune</div>
+</body></html>
