@@ -4,10 +4,10 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Rune · an optimizing compiler that proves its choices</title>
-<meta name="description" content="Describe the algorithm; the compiler chooses the implementation (heap vs sort, BFS vs Dijkstra, Kadane) and proves it correct. Try it live in your browser." />
+<meta name="description" content="Describe the algorithm; Rune chooses the implementation, races it against your program as written, and judges any solution against the intent. Live in your browser." />
 <meta property="og:type" content="website" />
 <meta property="og:title" content="Rune — the compiler chooses your algorithm, and proves it" />
-<meta property="og:description" content="You describe what you want. Rune picks the implementation and proves it correct against a baseline. Runs live in your browser, no install." />
+<meta property="og:description" content="Race the program you wrote against the plan Rune chose, or let Rune judge your own solution. Runs live in your browser, no install." />
 <meta property="og:url" content="https://tharun99856.github.io/rune/" />
 <meta property="og:image" content="https://tharun99856.github.io/rune/assets/og.png" />
 <meta property="og:image:width" content="1200" />
@@ -15,7 +15,7 @@
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:image" content="https://tharun99856.github.io/rune/assets/og.png" />
 <meta name="twitter:title" content="Rune — the compiler chooses your algorithm, and proves it" />
-<meta name="twitter:description" content="You describe what you want. Rune picks the implementation and proves it correct. Runs live in your browser." />
+<meta name="twitter:description" content="Race the program you wrote against the plan Rune chose, or let Rune judge your own solution. Live in your browser." />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M8 3 V21 M8 3 L17 7 L8 11 M8 11 L18 21' fill='none' stroke='%23d1592f' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -28,16 +28,14 @@
     --display:'Cinzel',serif; --body:'Spectral',Georgia,serif;
     --mono:'JetBrains Mono',ui-monospace,monospace;
     --runic:'Noto Sans Runic','Segoe UI Historic',sans-serif;
-    --accent:var(--ember); --good:var(--patina); --bad:var(--blood);
   }
   *{ box-sizing:border-box; }
+  [hidden]{ display:none !important; }
   html{ -webkit-text-size-adjust:100%; }
   body{
     margin:0; background:var(--basalt); color:var(--bone);
-    font-family:var(--body); font-size:17px; line-height:1.6;
-    overflow-x:hidden;
+    font-family:var(--body); font-size:17px; line-height:1.6; overflow-x:hidden;
   }
-  /* stone grain + a low ember hearth-glow behind the header */
   body::before{
     content:""; position:fixed; inset:0; z-index:0; pointer-events:none; opacity:.05;
     background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
@@ -48,6 +46,7 @@
     background:radial-gradient(ellipse at center, rgba(209,89,47,.14), transparent 62%);
   }
   .wrap{ position:relative; z-index:1; max-width:900px; margin:0 auto; padding:0 22px; }
+  button:focus-visible, textarea:focus-visible{ outline:2px solid var(--ember-2); outline-offset:2px; }
 
   /* ---- header / monument ---- */
   header{ text-align:center; padding:76px 0 30px; }
@@ -63,17 +62,29 @@
     margin:0; color:var(--bone); padding-left:.14em; line-height:1;
     text-shadow:0 1px 0 #000, 0 2px 3px rgba(0,0,0,.5);
   }
-  .tagline{
-    max-width:560px; margin:26px auto 0; font-size:19px; color:var(--bone);
-  }
+  .tagline{ max-width:560px; margin:26px auto 0; font-size:19px; color:var(--bone); }
   .tagline b{ color:var(--ember-2); font-weight:500; font-style:italic; }
-  .raido{
-    margin:20px 0 0; font-size:13px; color:var(--faint); letter-spacing:.02em;
-  }
+  .raido{ margin:20px 0 0; font-size:13px; color:var(--faint); letter-spacing:.02em; }
   .raido .g{ font-family:var(--runic); color:var(--ember); font-size:17px; margin-right:7px; }
 
+  /* ---- mode switch ---- */
+  .modes{
+    display:flex; margin:40px auto 0; width:max-content; max-width:100%;
+    border:1px solid var(--line); border-radius:3px; overflow:hidden;
+  }
+  .modes button{
+    font-family:var(--display); font-weight:600; font-size:12px; letter-spacing:.18em;
+    text-transform:uppercase; color:var(--dim); background:transparent; border:0;
+    padding:12px 20px; cursor:pointer; transition:.18s;
+  }
+  .modes button + button{ border-left:1px solid var(--line); }
+  .modes button:hover{ color:var(--bone); }
+  .modes button[aria-selected="true"]{
+    color:var(--bone); background:rgba(209,89,47,.14); box-shadow:inset 0 -2px 0 var(--ember);
+  }
+
   /* ---- example tabs ---- */
-  .examples{ display:flex; flex-wrap:wrap; gap:9px; justify-content:center; margin:40px 0 20px; }
+  .examples{ display:flex; flex-wrap:wrap; gap:9px; justify-content:center; margin:22px 0 20px; }
   .examples button{
     font-family:var(--display); font-weight:600; font-size:11px; letter-spacing:.16em;
     text-transform:uppercase; color:var(--dim); background:transparent;
@@ -88,11 +99,11 @@
     border-radius:5px; margin:0 0 16px; overflow:hidden;
     box-shadow:0 1px 0 rgba(255,240,220,.04) inset, 0 18px 40px -24px #000;
   }
-  .slab > label{
+  .slab > label, .slab-title{
     display:block; font-family:var(--display); font-weight:600; font-size:11px;
-    letter-spacing:.2em; text-transform:uppercase; color:var(--dim);
-    padding:13px 16px 0;
+    letter-spacing:.2em; text-transform:uppercase; color:var(--dim); margin:0;
   }
+  .slab > label{ padding:13px 16px 0; }
   textarea{
     width:100%; border:0; background:transparent; color:var(--bone);
     font-family:var(--mono); font-size:14.5px; line-height:1.7; padding:10px 16px 16px;
@@ -100,16 +111,26 @@
   }
   textarea::selection{ background:rgba(209,89,47,.32); }
   #prog{ min-height:132px; } #data{ min-height:52px; font-size:13px; color:var(--dim); }
+  #intent{ min-height:64px; } #code{ min-height:200px; font-size:13.5px; }
 
-  .run{ display:flex; align-items:center; gap:18px; margin:8px 0 26px; }
-  #go{
+  /* ---- buttons / run row ---- */
+  .run{ display:flex; flex-wrap:wrap; align-items:center; gap:12px 18px; margin:8px 0 26px; }
+  .primary{
     font-family:var(--display); font-weight:700; font-size:13px; letter-spacing:.2em;
     text-transform:uppercase; color:#1a0f08; background:var(--ember); border:0;
     padding:14px 30px; border-radius:3px; cursor:pointer; transition:.18s;
     box-shadow:0 6px 20px -8px rgba(209,89,47,.6);
   }
-  #go:hover:not(:disabled){ background:var(--ember-2); }
-  #go:disabled{ opacity:.4; cursor:progress; box-shadow:none; }
+  .primary.small{ padding:10px 18px; font-size:12px; }
+  .primary:hover:not(:disabled){ background:var(--ember-2); }
+  .primary:disabled{ opacity:.4; cursor:progress; box-shadow:none; }
+  .ghost{
+    font-family:var(--mono); font-size:12px; color:var(--dim); background:transparent;
+    border:1px solid var(--line); border-radius:3px; padding:8px 12px; cursor:pointer; transition:.18s;
+  }
+  .ghost:hover{ color:var(--bone); border-color:var(--ember); }
+  .stop{ color:var(--blood); border-color:rgba(193,68,47,.55); }
+  .run .share{ margin-left:auto; }
   .status{ font-family:var(--mono); font-size:12.5px; color:var(--faint); }
 
   /* ---- verdict / output ---- */
@@ -122,23 +143,68 @@
   .verdict.bad{ color:var(--blood); }
   .body{ padding:18px; }
   .lede{ color:var(--dim); font-size:14px; margin:0 0 16px; }
-  .choice{
+  .lede code{ font-family:var(--mono); font-size:.92em; color:var(--bone); }
+  .choice, .fact{
     background:var(--inset); border:1px solid var(--line); border-radius:4px;
-    padding:13px 15px; margin:0 0 12px;
-    box-shadow:0 2px 10px -6px #000 inset;
+    padding:13px 15px; margin:0 0 12px; box-shadow:0 2px 10px -6px #000 inset;
   }
-  .choice .lo{ font-family:var(--mono); font-size:13px; color:var(--faint); }
+  .choice .lo, .fact .lo{ font-family:var(--mono); font-size:13px; color:var(--faint); }
   .choice .hi{ font-family:var(--mono); font-size:15px; color:var(--ember-2); margin:3px 0; font-weight:500; }
   .choice .why{ font-size:14px; color:var(--dim); font-style:italic; }
+  .fact .hi{ font-family:var(--mono); font-size:15px; color:var(--bone); margin-top:3px; overflow-wrap:anywhere; }
+  .fact .hi.ok{ color:var(--patina); } .fact .hi.bad{ color:var(--blood); }
   .result{
     font-family:var(--mono); font-size:14px; color:var(--bone); background:var(--inset);
     border:1px solid var(--line); border-radius:4px; padding:12px 14px; white-space:pre-wrap;
   }
   .err{ font-family:var(--mono); font-size:13.5px; color:var(--blood); white-space:pre-wrap; }
 
-  footer{
-    text-align:center; color:var(--faint); font-size:13.5px; padding:44px 22px 56px;
+  /* ---- the race ---- */
+  .race-head{ display:flex; flex-wrap:wrap; align-items:center; gap:10px 12px; padding:14px 16px 0; }
+  .race-head .slab-title{ margin-right:auto; }
+  .sizes{ display:flex; flex-wrap:wrap; gap:6px; }
+  .chip{
+    font-family:var(--mono); font-size:12px; color:var(--dim); background:var(--inset);
+    border:1px solid var(--line); border-radius:2px; padding:6px 10px; cursor:pointer;
   }
+  .chip[aria-pressed="true"]{ color:var(--bone); border-color:var(--ember); }
+  .race-intro{ padding:10px 16px 0; margin:0; }
+  .lanes{ padding:14px 16px 4px; display:grid; gap:16px; }
+  .lane-top{ display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 12px; margin-bottom:6px; }
+  .lane-name{ font-family:var(--display); font-weight:600; font-size:13px; letter-spacing:.08em; color:var(--bone); }
+  .lane.rune .lane-name{ color:var(--ember-2); }
+  .lane-plan{ font-family:var(--mono); font-size:12.5px; color:var(--dim); }
+  .lane-o{ font-family:var(--mono); font-size:12px; color:var(--faint); margin-left:auto; }
+  .track{ height:14px; background:var(--inset); border:1px solid var(--line); border-radius:2px; overflow:hidden; }
+  .bar{ height:100%; width:100%; background:#8a7a62; transition:width .9s cubic-bezier(.2,.7,.2,1); }
+  .lane.rune .bar{ background:var(--ember); }
+  .bar.grinding{
+    opacity:.35; background-size:23px 23px; animation:grind .6s linear infinite;
+    background-image:repeating-linear-gradient(-45deg, rgba(255,255,255,.2) 0 8px, transparent 8px 16px);
+  }
+  @keyframes grind{ to{ background-position:23px 0; } }
+  .lane-foot{ display:flex; flex-wrap:wrap; gap:2px 14px; margin-top:6px; font-family:var(--mono); font-size:13px; }
+  .clock{ color:var(--bone); font-variant-numeric:tabular-nums; min-width:8ch; }
+  .preview{ color:var(--faint); overflow-wrap:anywhere; }
+  .runs{ color:var(--faint); }
+  .seal{ font-family:var(--display); font-weight:700; font-size:20px; letter-spacing:.04em; padding:8px 16px 0; }
+  .seal.ok{ color:var(--patina); } .seal.bad{ color:var(--blood); }
+  .caption{ color:var(--dim); font-size:14px; padding:6px 16px 16px; margin:0; }
+  table.duel{ border-collapse:collapse; margin:12px 16px 0; font-family:var(--mono); font-size:13px; }
+  table.duel th{
+    font-family:var(--display); font-weight:600; font-size:10.5px; letter-spacing:.14em;
+    text-transform:uppercase; color:var(--dim); text-align:left; padding:6px 16px 6px 0;
+    border-bottom:1px solid var(--line);
+  }
+  table.duel td{ padding:6px 16px 6px 0; border-bottom:1px solid rgba(58,46,33,.5); color:var(--bone); }
+  table.duel td.wrong{ color:var(--blood); text-decoration:line-through; text-decoration-color:rgba(193,68,47,.6); }
+
+  /* ---- use it from Python ---- */
+  .pyuse .slab-title{ padding:13px 16px 0; }
+  .pyuse pre{ margin:0; padding:10px 16px 16px; overflow-x:auto; font-family:var(--mono); font-size:13.5px; line-height:1.7; color:var(--bone); }
+  .pyuse .c{ color:var(--faint); }
+
+  footer{ text-align:center; color:var(--faint); font-size:13.5px; padding:44px 22px 56px; }
   footer a{ color:var(--ember-2); text-decoration:none; border-bottom:1px solid transparent; }
   footer a:hover{ border-color:var(--ember-2); }
 
@@ -147,9 +213,16 @@
   @keyframes rise{ to{ opacity:1; transform:none; } }
   .d1{ animation-delay:.05s } .d2{ animation-delay:.15s } .d3{ animation-delay:.28s }
   .d4{ animation-delay:.42s } .d5{ animation-delay:.55s }
+  @media (prefers-reduced-motion: reduce){
+    .reveal{ animation:none; opacity:1; transform:none; }
+    .bar{ transition:none; } .bar.grinding{ animation:none; }
+  }
   @media (max-width:560px){
     .wordmark{ font-size:46px; } .mark{ width:44px; height:44px; } header{ padding:52px 0 20px; }
     body{ font-size:16px; }
+    .modes button{ padding:11px 13px; letter-spacing:.12em; }
+    .run .share, .lane-o{ margin-left:0; }
+    .race-head .slab-title{ width:100%; }
   }
 </style>
 </head>
@@ -171,31 +244,89 @@
   </header>
 
   <main>
-    <div class="examples reveal d5">
-      <button data-ex="topk">Top&#8209;K frequent</button>
-      <button data-ex="kadane">Max subarray</button>
-      <button data-ex="path">Shortest path</button>
-      <button data-ex="bad">Rejected example</button>
+    <div class="modes reveal d5" role="tablist" aria-label="Mode">
+      <button role="tab" id="tab-race" aria-controls="mode-race" aria-selected="true">Compile &amp; race</button>
+      <button role="tab" id="tab-judge" aria-controls="mode-judge" aria-selected="false">Judge my solution</button>
     </div>
 
-    <div class="slab">
-      <label for="prog">Program &middot; say what you want</label>
-      <textarea id="prog" spellcheck="false"></textarea>
-    </div>
-    <div class="slab">
-      <label for="data">Sample data &middot; optional Python literal, to actually run it</label>
-      <textarea id="data" spellcheck="false"></textarea>
-    </div>
+    <section id="mode-race" role="tabpanel" aria-labelledby="tab-race">
+      <div class="examples">
+        <button data-ex="kadane">Max subarray</button>
+        <button data-ex="topk">Top&#8209;K frequent</button>
+        <button data-ex="path">Shortest path</button>
+        <button data-ex="bad">Rejected example</button>
+      </div>
+      <div class="slab">
+        <label for="prog">Program &middot; say what you want</label>
+        <textarea id="prog" spellcheck="false"></textarea>
+      </div>
+      <div class="slab">
+        <label for="data">Sample data &middot; optional Python literal, to actually run it</label>
+        <textarea id="data" spellcheck="false"></textarea>
+      </div>
+      <div class="run">
+        <button id="go" class="primary" disabled>Compile</button>
+        <span class="status" data-status></span>
+        <button class="ghost share" type="button">Copy link</button>
+      </div>
+      <div class="slab" id="out">
+        <div class="verdict" id="verdict" aria-live="polite"></div>
+        <div class="body" id="body"></div>
+      </div>
 
-    <div class="run">
-      <button id="go" disabled>Compile</button>
-      <span class="status" id="status">Kindling the compiler (Python, in your browser)&hellip;</span>
-    </div>
+      <section class="slab" id="race" aria-labelledby="race-h" hidden>
+        <div class="race-head">
+          <h2 class="slab-title" id="race-h">The race</h2>
+          <div class="sizes" id="sizes" role="group" aria-label="Input size"></div>
+          <button id="race-go" class="primary small" disabled>Start the race</button>
+          <button class="ghost stop" type="button" hidden>Stop</button>
+        </div>
+        <p class="lede race-intro" id="race-intro"></p>
+        <div class="lanes" id="lanes"></div>
+        <div class="seal" id="seal" aria-live="polite"></div>
+        <div id="duel"></div>
+        <p class="caption" id="caption"></p>
+      </section>
+    </section>
 
-    <div class="slab" id="out">
-      <div class="verdict" id="verdict"></div>
-      <div class="body" id="body"></div>
-    </div>
+    <section id="mode-judge" role="tabpanel" aria-labelledby="tab-judge" hidden>
+      <div class="examples">
+        <button data-jx="kadane">Buggy max subarray</button>
+        <button data-jx="topk">Top&#8209;K, keys only</button>
+        <button data-jx="path">BFS on a weighted graph</button>
+      </div>
+      <div class="slab">
+        <label for="intent">Intent &middot; what the function must do, in Rune</label>
+        <textarea id="intent" spellcheck="false"></textarea>
+      </div>
+      <div class="slab">
+        <label for="code">Your solution &middot; Python, the last def is judged</label>
+        <textarea id="code" spellcheck="false"></textarea>
+      </div>
+      <div class="run">
+        <button id="judge" class="primary" disabled>Judge</button>
+        <span class="status" data-status></span>
+        <button class="ghost stop" type="button" hidden>Stop</button>
+        <button class="ghost share" type="button">Copy link</button>
+      </div>
+      <div class="slab" id="jout" hidden>
+        <div class="verdict" id="jverdict" aria-live="polite"></div>
+        <div class="body" id="jbody"></div>
+      </div>
+    </section>
+
+    <section class="slab pyuse" aria-labelledby="py-h">
+      <h2 class="slab-title" id="py-h">Use it from Python</h2>
+<pre><code>pip install git+https://github.com/tharun99856/rune
+
+import rune
+r = rune.run("MAXIMIZE SUM OVER CONTIGUOUS nums", nums=prices)
+r.value   <span class="c"># the answer</span>
+r.plan    <span class="c"># KADANE(maximize), and why it was chosen</span>
+
+rune.check(my_solution, "MAXIMIZE SUM OVER CONTIGUOUS nums")
+          <span class="c"># judges any implementation; shrinks the failure</span></code></pre>
+    </section>
   </main>
 </div>
 <footer>
@@ -203,128 +334,376 @@
   &nbsp;&middot;&nbsp; <a href="https://github.com/tharun99856/rune">source &amp; the story on GitHub</a>
 </footer>
 
-<script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
 <script>
 const EXAMPLES = {
-  topk:   { prog:"GROUP nums BY value\nCOUNT EACH group\nORDER BY count DESC\nTAKE 3", data:"[1, 1, 1, 2, 2, 3, 4, 4, 4, 4]" },
-  kadane: { prog:"MAXIMIZE SUM OVER CONTIGUOUS nums", data:"[-2, 1, -3, 4, -1, 2, 1, -5, 4]" },
-  path:   { prog:"EXPLORE graph FROM a",
-            data:'{"a": [["b", 5], ["c", 1]], "b": [["d", 1]], "c": [["b", 1], ["d", 10]], "d": []}' },
-  bad:    { prog:"FILTER nums WHERE age > 18", data:"[1, 2, 3]" },
+  kadane: { prog: "MAXIMIZE SUM OVER CONTIGUOUS nums", data: "[-2, 1, -3, 4, -1, 2, 1, -5, 4]" },
+  topk:   { prog: "GROUP nums BY value\nCOUNT EACH group\nORDER BY count DESC\nTAKE 3", data: "[1, 1, 1, 2, 2, 3, 4, 4, 4, 4]" },
+  path:   { prog: "EXPLORE graph FROM a",
+            data: '{"a": [["b", 5], ["c", 1]], "b": [["d", 1]], "c": [["b", 1], ["d", 10]], "d": []}' },
+  bad:    { prog: "FILTER nums WHERE age > 18", data: "[1, 2, 3]" },
 };
-const RUNE_FILES = ["__init__.py","lexer.py","model.py","parser.py","optimizer.py","runner.py","verify.py"];
+const JUDGE_EXAMPLES = {
+  kadane: { intent: "MAXIMIZE SUM OVER CONTIGUOUS nums",
+            code: "def max_subarray(nums):\n    best = cur = 0\n    for x in nums:\n        cur = max(x, cur + x)\n        best = max(best, cur)\n    return best\n" },
+  topk:   { intent: "GROUP nums BY value\nCOUNT EACH group\nORDER BY count DESC\nTAKE 2",
+            code: "from collections import Counter\n\ndef top_k_frequent(nums):\n    return [key for key, _ in Counter(nums).most_common(2)]\n" },
+  path:   { intent: "EXPLORE graph FROM a",
+            code: "from collections import deque\n\ndef shortest(graph, start):\n    # BFS: counts hops and ignores the weights\n    dist = {start: 0}\n    queue = deque([start])\n    while queue:\n        node = queue.popleft()\n        for nxt, _weight in graph.get(node, []):\n            if nxt not in dist:\n                dist[nxt] = dist[node] + 1\n                queue.append(nxt)\n    return dist\n" },
+};
+// Race sizes, fixed after measuring the literal plan in Pyodide (Task 4, Step 5).
+const SIZES = { kadane: [1000, 2000, 4000, 8000], topk: [50000, 200000, 500000] };
+const DEFAULT_SIZE = { kadane: 4000, topk: 200000 };
+const REDUCED = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 const $ = id => document.getElementById(id);
-function setExample(k){ $("prog").value = EXAMPLES[k].prog; $("data").value = EXAMPLES[k].data; }
-document.querySelectorAll(".examples button").forEach(b => b.onclick = () => setExample(b.dataset.ex));
-setExample("topk");
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const fmtMs = ms => ms < 1 ? (ms * 1000).toFixed(ms < 0.01 ? 1 : 0) + " µs" : ms < 1000 ? ms.toFixed(1) + " ms" : (ms / 1000).toFixed(2) + " s";
+const fmtX = x => (x >= 100 ? Math.round(x).toLocaleString("en-US") : x >= 10 ? String(Math.round(x)) : x.toFixed(1)) + "×";
+const fmtKb = kb => kb >= 1024 ? (kb / 1024).toFixed(1) + " MB" : kb >= 10 ? Math.round(kb).toLocaleString("en-US") + " KB" : kb.toFixed(1) + " KB";
+const fmtN = n => n >= 1000 ? (n / 1000).toLocaleString("en-US") + "K" : String(n);
 
-const ANALYZE_PY = `
-import ast, json
-from rune.parser import parse_program
-from rune.optimizer import optimize
-from rune.runner import run_program, explore_with_explanation, CountedBucket
-from rune.model import Explore
+let mode = "race", raceKind = "none", raceSize = null, ready = false, busy = false;
 
-def _fmt(r):
-    if isinstance(r, list):
-        return "[" + ", ".join(_fmt(x) for x in r) + "]"
-    if isinstance(r, CountedBucket):
-        return f"({r.key!r}: {r.count})"
-    if isinstance(r, dict):
-        return "{" + ", ".join(f"{k!r}: {v}" for k, v in r.items()) + "}"
-    return repr(r)
+/* ---------------- worker ---------------- */
+let worker = null, nextId = 1;
+const pending = new Map();
 
-def analyze(source, data_text):
-    try:
-        graph = parse_program(source)
-    except Exception as e:
-        return json.dumps({"ok": False, "error": str(e)})
-    optimized, exps = optimize(graph.steps)
-    choices = [{"before": e.before, "after": e.after, "reason": e.reason} for e in exps]
-    result = None
-    data_text = (data_text or "").strip()
-    if data_text:
-        try:
-            data = ast.literal_eval(data_text)
-        except Exception as e:
-            return json.dumps({"ok": True, "choices": choices, "result": None,
-                               "data_error": f"couldn't read sample data: {e}"})
-        try:
-            # EXPLORE picks BFS vs Dijkstra at runtime from the data, not from
-            # syntax -- surface that choice, since it's the whole point.
-            if len(optimized) == 1 and isinstance(optimized[0], Explore):
-                res, exp = explore_with_explanation(optimized[0], data)
-                choices.append({"before": "EXPLORE (strategy decided from the data)",
-                                "after": exp.strategy, "reason": exp.reason})
-                result = _fmt(res)
-            else:
-                result = _fmt(run_program(optimized, data))
-        except Exception as e:
-            result = f"runtime error: {e}"
-    return json.dumps({"ok": True, "choices": choices, "result": result})
-`;
+function setStatus(text) { document.querySelectorAll("[data-status]").forEach(el => el.textContent = text); }
+function syncButtons() { ["go", "race-go", "judge"].forEach(id => $(id).disabled = !ready || busy); }
+function setBusy(on, stopBtn) { busy = on; syncButtons(); if (stopBtn) stopBtn.hidden = !on; }
 
-let pyodide;
-async function boot(){
-  pyodide = await loadPyodide();
-  // fetch the real rune core (same origin) and write it into Pyodide's FS.
-  // mkdirTree roots a bare name at "/", so build the package path from the
-  // working directory that writeFile and sys.path resolve against.
-  const pkg = pyodide.FS.cwd() + "/rune";
-  pyodide.FS.mkdirTree(pkg);
-  await Promise.all(RUNE_FILES.map(async f => {
-    const r = await fetch("rune/" + f);
-    if(!r.ok) throw new Error("could not load rune/" + f + " (" + r.status + ")");
-    pyodide.FS.writeFile(pkg + "/" + f, await r.text());
-  }));
-  pyodide.runPython("import sys; sys.path.insert(0, '.')");
-  pyodide.runPython(ANALYZE_PY);
-  $("status").textContent = "Ready. Running the real Rune optimizer.";
-  $("go").disabled = false;
+function ask(type, fields = {}, onLane = null) {
+  const id = nextId++;
+  return new Promise((resolve, reject) => {
+    pending.set(id, { resolve, reject, onLane });
+    worker.postMessage({ id, type, ...fields });
+  });
 }
 
-function render(res){
+function startWorker() {
+  ready = false; syncButtons();
+  worker = new Worker("worker.js");
+  worker.onmessage = e => {
+    const m = e.data, p = pending.get(m.id);
+    if (!p) return;
+    if (m.type === "lane") { if (p.onLane) p.onLane(JSON.parse(m.lane)); return; }
+    pending.delete(m.id);
+    if (m.type === "error") p.reject(new Error(m.message)); else p.resolve(m.payload);
+  };
+  worker.onerror = e => setStatus("The compiler failed to start: " + (e.message || "unknown error"));
+  return ask("boot").then(() => {
+    ready = true; syncButtons();
+    setStatus("Ready. Running the real Rune optimizer.");
+  }).catch(e => { if (e.message !== "stopped") setStatus("Failed to load: " + e.message); });
+}
+
+function stopWorker() {
+  worker.terminate();
+  for (const p of pending.values()) p.reject(new Error("stopped"));
+  pending.clear();
+  busy = false;
+  document.querySelectorAll(".stop").forEach(b => b.hidden = true);
+  setStatus("Stopped. Restarting the compiler…");
+  startWorker();
+}
+document.querySelectorAll(".stop").forEach(b => b.onclick = stopWorker);
+
+/* ---------------- modes ---------------- */
+function setMode(m) {
+  mode = m;
+  $("mode-race").hidden = m !== "race";
+  $("mode-judge").hidden = m !== "judge";
+  $("tab-race").setAttribute("aria-selected", String(m === "race"));
+  $("tab-judge").setAttribute("aria-selected", String(m === "judge"));
+}
+$("tab-race").onclick = () => setMode("race");
+$("tab-judge").onclick = () => setMode("judge");
+
+/* ---------------- compile ---------------- */
+function setExample(k) {
+  $("prog").value = EXAMPLES[k].prog; $("data").value = EXAMPLES[k].data;
+  $("out").style.display = "none"; $("race").hidden = true;
+}
+document.querySelectorAll("[data-ex]").forEach(b => b.onclick = () => setExample(b.dataset.ex));
+$("prog").addEventListener("input", () => { $("race").hidden = true; });
+
+function render(res) {
   const out = $("out"), verdict = $("verdict"), body = $("body");
   out.style.display = "block";
-  if(!res.ok){
+  if (!res.ok) {
     verdict.className = "verdict bad";
     verdict.textContent = "✗  Rejected · not a valid Rune program";
-    body.innerHTML = '<div class="err">' + escapeHtml(res.error) + '</div>' +
-      '<p class="lede" style="margin:14px 0 0">That is the point. The compiler is the source of truth; it will not silently accept a program it cannot understand, which is exactly how it catches a language model\'s hallucinations.</p>';
+    body.innerHTML = '<div class="err">' + esc(res.error) + '</div>' +
+      '<p class="lede" style="margin:14px 0 0">That is the point. The compiler is the source of truth; it will not silently accept a program it cannot understand.</p>';
     return;
   }
   verdict.className = "verdict ok";
   verdict.textContent = "✓  Valid · the compiler understands this";
   let html = "";
-  if(res.choices.length === 0){
+  if (res.choices.length === 0) {
     html += '<p class="lede">No rewrite needed; this is already the direct plan.</p>';
   } else {
     html += '<p class="lede">The compiler recognized the intent and chose an algorithm:</p>';
-    for(const c of res.choices){
-      html += '<div class="choice"><div class="lo">'+escapeHtml(c.before)+'</div>'+
-              '<div class="hi">→ '+escapeHtml(c.after)+'</div>'+
-              '<div class="why">'+escapeHtml(c.reason)+'</div></div>';
+    for (const c of res.choices) {
+      html += '<div class="choice"><div class="lo">' + esc(c.before) + '</div>' +
+              '<div class="hi">→ ' + esc(c.after) + '</div>' +
+              '<div class="why">' + esc(c.reason) + '</div></div>';
     }
   }
-  if(res.data_error){ html += '<div class="err">'+escapeHtml(res.data_error)+'</div>'; }
-  else if(res.result !== null && res.result !== undefined){
+  if (res.data_error) { html += '<div class="err">' + esc(res.data_error) + '</div>'; }
+  else if (res.result !== null && res.result !== undefined) {
     html += '<p class="lede" style="margin:4px 0 8px">Result on your data:</p>';
-    html += '<div class="result">'+escapeHtml(res.result)+'</div>';
+    html += '<div class="result">' + esc(res.result) + '</div>';
   }
   body.innerHTML = html;
 }
-function escapeHtml(s){ return String(s).replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c])); }
 
-$("go").onclick = () => {
-  pyodide.globals.set("SRC", $("prog").value);
-  pyodide.globals.set("DATA", $("data").value);
-  const res = JSON.parse(pyodide.runPython("analyze(SRC, DATA)"));
-  render(res);
+$("go").onclick = async () => {
+  setBusy(true, null);
+  try {
+    const res = await ask("analyze", { src: $("prog").value, data: $("data").value });
+    render(res);
+    setupRace(res.ok ? res.race_kind : "none");
+  } catch (e) {
+    if (e.message !== "stopped") setStatus("Error: " + e.message);
+  } finally { setBusy(false, null); }
 };
 
-// Pyodide's FS errors carry an errno, not a message.
-boot().catch(e => { $("status").textContent = "Failed to load: " + (e.message || (e.errno ? "filesystem error " + e.errno : String(e))); });
+/* ---------------- the race ---------------- */
+const laneEl = role => $("lanes").querySelector('[data-role="' + role + '"]');
+
+function markSize() {
+  $("sizes").querySelectorAll(".chip").forEach(c =>
+    c.setAttribute("aria-pressed", String(Number(c.dataset.n) === raceSize)));
+}
+
+function setupRace(kind) {
+  raceKind = kind;
+  $("race").hidden = kind === "none";
+  if (kind === "none") return;
+  $("lanes").innerHTML = ""; $("seal").textContent = ""; $("seal").className = "seal";
+  $("caption").textContent = ""; $("duel").innerHTML = "";
+  const sizes = SIZES[kind] || [];
+  $("sizes").innerHTML = sizes.map(n =>
+    '<button type="button" class="chip" data-n="' + n + '" aria-pressed="false">' + fmtN(n) + '</button>').join("");
+  $("sizes").hidden = sizes.length === 0;
+  $("sizes").querySelectorAll(".chip").forEach(c => c.onclick = () => { raceSize = Number(c.dataset.n); markSize(); });
+  raceSize = sizes.length ? DEFAULT_SIZE[kind] : null;
+  markSize();
+  const duel = kind === "duel";
+  $("race-h").textContent = duel ? "The duel" : "The race";
+  $("race-go").textContent = duel ? "Start the duel" : "Start the race";
+  $("race-intro").textContent = duel
+    ? "Same graph, two algorithms. Rune picked one from the data; see what the other would have answered."
+    : "Your program run exactly as written, against the plan Rune chose. Python measures both and compares the answers.";
+}
+
+function buildLanes(kind) {
+  const names = kind === "duel"
+    ? { baseline: "The other algorithm", rune: "Rune's choice" }
+    : { baseline: "As written", rune: "Rune chose" };
+  $("lanes").innerHTML = ["baseline", "rune"].map(role =>
+    '<div class="lane ' + role + '" data-role="' + role + '">' +
+      '<div class="lane-top"><span class="lane-name">' + names[role] + '</span>' +
+      '<span class="lane-plan"></span><span class="lane-o"></span></div>' +
+      '<div class="track"><div class="bar grinding"></div></div>' +
+      '<div class="lane-foot"><span class="clock" aria-hidden="true">' + (REDUCED ? "running…" : "0.00 ms") + '</span>' +
+      '<span class="runs"></span><span class="preview"></span></div>' +
+    '</div>').join("");
+  $("seal").textContent = ""; $("seal").className = "seal";
+  $("caption").textContent = ""; $("duel").innerHTML = "";
+}
+
+function fillLane(l) {
+  const el = laneEl(l.role);
+  if (!el) return;
+  el.querySelector(".lane-name").textContent = l.name.charAt(0).toUpperCase() + l.name.slice(1);
+  el.querySelector(".lane-plan").textContent = l.plan;
+  el.querySelector(".lane-o").textContent = l.complexity;
+  const clock = el.querySelector(".clock");
+  clock.textContent = fmtMs(l.ms);
+  clock.removeAttribute("aria-hidden");
+  const notes = [];
+  if (l.runs > 1) notes.push("mean of " + l.runs.toLocaleString("en-US") + " runs");
+  if (l.peak_kb !== null && l.peak_kb !== undefined) notes.push("peak +" + fmtKb(l.peak_kb));
+  el.querySelector(".runs").textContent = notes.join(" · ");
+  el.querySelector(".preview").textContent = "→ " + l.preview;
+  // Collapse instantly (no shrinking animation); showReport grows both bars to scale.
+  const bar = el.querySelector(".bar");
+  bar.classList.remove("grinding");
+  bar.style.transition = "none";
+  bar.style.width = "2px";
+  void bar.offsetWidth;
+  bar.style.transition = "";
+}
+
+function renderDuel(r) {
+  const [b, ru] = r.lanes;
+  const fmtD = v => v === null || v === undefined ? "unreachable" : String(v);
+  let h = '<table class="duel"><thead><tr><th>Node</th><th>' + esc(b.plan) + '</th><th>' +
+          esc(ru.plan) + ' · Rune</th></tr></thead><tbody>';
+  for (const row of r.rows) {
+    const wrong = row.baseline !== row.rune;
+    h += '<tr><td>' + esc(row.node) + '</td><td class="' + (wrong ? "wrong" : "") + '">' +
+         esc(fmtD(row.baseline)) + '</td><td>' + esc(fmtD(row.rune)) + '</td></tr>';
+  }
+  $("duel").innerHTML = h + '</tbody></table>';
+}
+
+function showReport(r) {
+  if (r.error) {
+    $("lanes").innerHTML = "";
+    $("seal").className = "seal bad"; $("seal").textContent = "✗ " + r.error;
+    $("caption").textContent = r.caption || "";
+    return;
+  }
+  r.lanes.forEach(fillLane);
+  const max = Math.max(...r.lanes.map(l => l.ms), 1e-9);
+  requestAnimationFrame(() => r.lanes.forEach(l => {
+    laneEl(l.role).querySelector(".bar").style.width = "max(2px, " + (l.ms / max * 100).toFixed(2) + "%)";
+  }));
+  const seal = $("seal");
+  if (r.kind === "speed") {
+    seal.className = "seal " + (r.same ? "ok" : "bad");
+    if (!r.same) seal.textContent = "✗ The answers differ (that is a bug; please report it)";
+    else if (r.memory_ratio) seal.textContent = "✓ Same answer · " + fmtX(r.memory_ratio) + " less memory" +
+      (r.speedup >= 1.2 ? " · " + fmtX(r.speedup) + " faster" : "");
+    else seal.textContent = "✓ Same answer · " + fmtX(r.speedup) + " faster";
+  } else {
+    const wrong = r.mismatches.length, other = r.lanes[0].plan;
+    seal.className = "seal ok";
+    seal.textContent = wrong
+      ? "✓ Rune's pick is right · " + other + " would be wrong on " + wrong + " node" + (wrong === 1 ? "" : "s")
+      : "✓ Both agree on this graph";
+    renderDuel(r);
+  }
+  $("caption").textContent = r.caption;
+}
+
+$("race-go").onclick = async () => {
+  const kind = raceKind, stopBtn = $("race").querySelector(".stop");
+  buildLanes(kind);
+  const running = new Set(["baseline", "rune"]);
+  const t0 = performance.now();
+  let raf = 0;
+  const tick = () => {
+    const ms = performance.now() - t0;
+    running.forEach(role => { const el = laneEl(role); if (el) el.querySelector(".clock").textContent = fmtMs(ms); });
+    raf = requestAnimationFrame(tick);
+  };
+  if (!REDUCED) raf = requestAnimationFrame(tick);
+  setBusy(true, stopBtn);
+  setStatus(kind === "duel" ? "Running the duel…" : "Racing…");
+  try {
+    const report = await ask("race",
+      { src: $("prog").value, n: raceSize, data: kind === "duel" ? $("data").value : "" },
+      lane => { running.delete(lane.role); fillLane(lane); });
+    running.clear();
+    showReport(report);
+    setStatus("Ready. Running the real Rune optimizer.");
+  } catch (e) {
+    $("lanes").querySelectorAll(".bar.grinding").forEach(bar => bar.classList.remove("grinding"));
+    if (e.message === "stopped") { $("seal").className = "seal"; $("seal").textContent = "Stopped."; }
+    else { $("seal").className = "seal bad"; $("seal").textContent = "✗ " + e.message; }
+  } finally {
+    running.clear(); cancelAnimationFrame(raf); setBusy(false, stopBtn);
+  }
+};
+
+/* ---------------- judge ---------------- */
+function setJudgeExample(k) {
+  $("intent").value = JUDGE_EXAMPLES[k].intent; $("code").value = JUDGE_EXAMPLES[k].code;
+  $("jout").hidden = true;
+}
+document.querySelectorAll("[data-jx]").forEach(b => b.onclick = () => setJudgeExample(b.dataset.jx));
+
+function renderJudge(r) {
+  $("jout").hidden = false;
+  const v = $("jverdict"), b = $("jbody");
+  if (r.error) {
+    v.className = "verdict bad"; v.textContent = "✗  Couldn't judge this";
+    b.innerHTML = '<div class="err">' + esc(r.error) + '</div>';
+    return;
+  }
+  if (r.passed) {
+    v.className = "verdict ok"; v.textContent = "✓  Passed " + r.cases + " cases";
+    b.innerHTML = '<p class="lede">Rune checked <code>' + esc(r.function) + '</code> against the intent run exactly as written, on ' +
+      r.cases + ' inputs: hand-picked edge cases first, then random ones (seed 0). Shape: ' + esc(r.shape) + '.</p>';
+    return;
+  }
+  v.className = "verdict bad";
+  v.textContent = r.raised ? "✗  Your function crashed" : "✗  Wrong answer found";
+  const shrunk = r.original_size > r.shrunk_size ? ", shrunk from " + r.original_size + " " + r.unit : "";
+  b.innerHTML =
+    '<div class="fact"><div class="lo">Smallest input that breaks it</div><div class="hi">' + esc(r.input) + '</div></div>' +
+    '<div class="fact"><div class="lo">The intent says</div><div class="hi ok">' + esc(r.expected) + '</div></div>' +
+    '<div class="fact"><div class="lo">' + (r.raised ? "Your function raised" : "You returned") + '</div>' +
+    '<div class="hi bad">' + esc(r.raised || r.got) + '</div></div>' +
+    '<p class="lede">Found on case ' + r.failing_case + shrunk + '. The intent\'s answer comes from the plan run as written, ' +
+    'before any optimization, so the judge does not depend on the optimizer being right.</p>';
+}
+
+$("judge").onclick = async () => {
+  const stopBtn = $("mode-judge").querySelector(".stop");
+  setBusy(true, stopBtn);
+  setStatus("Judging…");
+  try {
+    renderJudge(await ask("check", { src: $("intent").value, code: $("code").value }));
+    setStatus("Ready. Running the real Rune optimizer.");
+  } catch (e) {
+    if (e.message !== "stopped") renderJudge({ error: e.message });
+  } finally { setBusy(false, stopBtn); }
+};
+
+/* ---------------- share links ---------------- */
+function b64e(s) {
+  const bytes = new TextEncoder().encode(s);
+  let bin = "";
+  for (const byte of bytes) bin += String.fromCharCode(byte);
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+function b64d(s) {
+  const bin = atob(s.replace(/-/g, "+").replace(/_/g, "/"));
+  return new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0)));
+}
+function shareUrl() {
+  const parts = ["m=" + mode];
+  if (mode === "race") parts.push("p=" + b64e($("prog").value), "d=" + b64e($("data").value));
+  else parts.push("p=" + b64e($("intent").value), "c=" + b64e($("code").value));
+  return location.origin + location.pathname + "#" + parts.join("&");
+}
+function flash(btn, text) {
+  const was = btn.dataset.label || btn.textContent;
+  btn.dataset.label = was; btn.textContent = text;
+  setTimeout(() => { btn.textContent = was; }, 2000);
+}
+document.querySelectorAll(".share").forEach(btn => btn.onclick = async () => {
+  const url = shareUrl();
+  if (url.length > 8000) { flash(btn, "Too long to share"); return; }
+  history.replaceState(null, "", url);
+  try { await navigator.clipboard.writeText(url); flash(btn, "Link copied"); }
+  catch { flash(btn, "Link is in the address bar"); }
+});
+function restoreFromHash() {
+  const h = new URLSearchParams(location.hash.slice(1));
+  if (!h.has("p")) return;
+  try {
+    if (h.get("m") === "judge") {
+      $("intent").value = b64d(h.get("p")); $("code").value = h.has("c") ? b64d(h.get("c")) : "";
+      setMode("judge");
+    } else {
+      $("prog").value = b64d(h.get("p")); $("data").value = h.has("d") ? b64d(h.get("d")) : "";
+      setMode("race");
+    }
+  } catch { /* a mangled link just leaves the defaults in place */ }
+}
+
+/* ---------------- start ---------------- */
+setExample("kadane");
+setJudgeExample("kadane");
+restoreFromHash();
+setStatus("Kindling the compiler (Python, in a background worker)…");
+startWorker();
 </script>
 </body>
 </html>
